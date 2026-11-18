@@ -389,7 +389,7 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1f;
 
         // Destroy any leftover falling apples or bombs
-        ClickableItem[] activeItems = FindObjectsByType<ClickableItem>(FindObjectsSortMode.None);
+        ClickableItem[] activeItems = FindObjectsByType<ClickableItem>();
         for (int i = 0; i < activeItems.Length; i++)
         {
             if (activeItems[i] != null)
@@ -676,11 +676,11 @@ public class GameManager : MonoBehaviour
         // 2. Refresh End Screen text components
         if (endScoreText != null)
         {
-            endScoreText.text = "Wynik: " + score;
+            endScoreText.text = score.ToString();
         }
         if (endHighScoreText != null)
         {
-            endHighScoreText.text = "Najlepszy wynik: " + highScore;
+            endHighScoreText.text = highScore.ToString();
         }
 
         // 3. Stop Spawner from creating more items
