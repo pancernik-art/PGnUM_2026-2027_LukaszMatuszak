@@ -25,6 +25,16 @@ public class ClickableItem : MonoBehaviour, IPointerDownHandler
     [Header("Item Configuration")]
     [SerializeField] private ItemType itemType = ItemType.Apple;
 
+    [Header("Rotation Settings")]
+    [Tooltip("Whether the item should gently rotate while falling.")]
+    [SerializeField] private bool enableRotation = true;
+
+    [Tooltip("Minimum rotation speed in degrees per second.")]
+    [SerializeField] private float minRotationSpeed = 30f;
+
+    [Tooltip("Maximum rotation speed in degrees per second.")]
+    [SerializeField] private float maxRotationSpeed = 80f;
+
     [Header("Click / Tap Sensitivity")]
     [Tooltip("Extra radius around the object to comfortably register finger taps on mobile screens.")]
     [SerializeField] private float tapRadius = 0.8f;
@@ -34,15 +44,48 @@ public class ClickableItem : MonoBehaviour, IPointerDownHandler
     [SerializeField] private float destroyYThreshold = -6f;
 
     private Collider2D col2D;
+    private Rigidbody2D rb2D;
     private Camera cachedCam;
     private bool isClicked = false;
+    private float currentRotationSpeed = 0f;
+    private bool useTransformRotation = false;
 
     public ItemType Type => itemType;
 
     private void Awake()
     {
         col2D = GetComponent<Collider2D>();
+        rb2D = GetComponent<Rigidbody2D>();
         cachedCam = Camera.main;
+    }
+
+    private void Start()
+    {
+        InitializeRotation();
+    }
+
+    private void InitializeRotation()
+    {
+        if (!enableRotation) return;
+
+        // Random rotation speed within configured range
+        float speed = Random.Range(minRotationSpeed, maxRotationSpeed);
+        // Random direction: 50% left (counter-clockwise, positive Z), 50% right (clockwise, negative Z)
+        float direction = Random.value < 0.5f ? -1f : 1f;
+        currentRotationSpeed = speed * direction;
+
+        bool hasFrozenRotation = rb2D != null && (rb2D.constraints & RigidbodyConstraints2D.FreezeRotation) != 0;
+
+        if (rb2D != null && rb2D.bodyType == RigidbodyType2D.Dynamic && !hasFrozenRotation)
+        {
+            rb2D.angularDamping = 0f;
+            rb2D.angularVelocity = currentRotationSpeed;
+            useTransformRotation = false;
+        }
+        else
+        {
+            useTransformRotation = true;
+        }
     }
 
     private void Update()
@@ -54,7 +97,13 @@ public class ClickableItem : MonoBehaviour, IPointerDownHandler
             return;
         }
 
-        // 2. Direct local input polling fallback
+        // 2. Rotation fallback when not driven directly by dynamic physics
+        if (enableRotation && useTransformRotation)
+        {
+            transform.Rotate(0f, 0f, currentRotationSpeed * Time.deltaTime);
+        }
+
+        // 3. Direct local input polling fallback
         CheckLocalInput();
     }
 
